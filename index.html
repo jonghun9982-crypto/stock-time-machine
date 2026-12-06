@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1017">
+<title>주식 타임머신</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">주식 타임머신</div>
+  <div class="top-right">
+    <div class="seg" id="curSeg" role="group" aria-label="통화">
+      <button data-cur="KRW">₩</button><button data-cur="USD">$</button>
+    </div>
+    <button class="txt" id="themeBtn">화이트</button>
+  </div>
+</header>
+
+<main id="view"></main>
+
+<footer class="note">게임용 모의투자이며 투자 조언이 아니에요 · <span id="asof"></span></footer>
+
+<nav class="tabs">
+  <button data-tab="tm">타임머신</button>
+  <button data-tab="pf">내 포트폴리오</button>
+  <button data-tab="today">매일 업데이트</button>
+  <button data-tab="rank">랭킹</button>
+</nav>
+<script src="app.js"></script>
+</body>
+</html>
