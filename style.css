@@ -87,3 +87,28 @@ h2{font-size:22px;font-weight:800;letter-spacing:-.4px;margin:10px 4px 4px}
 .tabs button.on{color:var(--text)}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--text);color:var(--bg);
   padding:10px 16px;border-radius:12px;font-size:14px;z-index:9}
+
+/* ===== v2: 차트 툴팁 · 수익 분해 ===== */
+.chart-wrap{position:relative;margin-top:14px;touch-action:none;-webkit-user-select:none;user-select:none;cursor:crosshair}
+.chart-wrap .chart{margin-top:0}
+.tip-line{stroke:var(--sub);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.tip-dot{fill:var(--text);stroke:var(--card);stroke-width:2}
+.tip{position:absolute;top:6px;display:flex;flex-direction:column;gap:1px;
+  background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px;
+  white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18);z-index:2}
+.tip b{font-size:12px;color:var(--sub);font-weight:600}
+.tip span:nth-child(2){font-size:14px;font-weight:700}
+.kv.total{border-top:1px solid var(--line);margin-top:4px;padding-top:10px}
+.label.small{font-size:11px;margin-top:6px;color:var(--sub);line-height:1.4}
+.chip.dis{opacity:.35}
+.sell-edit{margin:4px 0 8px}
+.sell-edit .datein{width:auto;margin-top:0;flex:1;min-width:140px}
+.sell-edit .chips{flex-wrap:nowrap;align-items:center}
+.nw{white-space:nowrap}
+.dategrid{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:baseline;margin-top:12px;font-size:14px;color:var(--sub)}
+.dategrid .dv b{color:var(--text);font-weight:700}
+.cta{display:flex;flex-wrap:nowrap;white-space:nowrap;justify-content:center;gap:0;font-size:15px}
+.cta{display:flex;flex-wrap:nowrap;white-space:nowrap;justify-content:center;gap:0;font-size:15px}
+
+/* ===== 투자 버튼 겹침 수정: 떠 있지 않고 종목 목록 아래 원래 자리에 둬요 ===== */
+.cta{position:static}
