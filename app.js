@@ -1,17 +1,55 @@
-/* 주식 타임머신 — 기기 안에만 저장 (localStorage 'stocktm.v1') */
-const KEY = 'stocktm.v1';
+/* 주식 타임머신 — 기기 안에만 저장
+   · 'stocktm.v1'            : 화면 설정(통화·테마·예산…) + 투자 기록 전체 사본(옛 버전으로 돌아가도 기록이 보이도록 계속 맞춰 둬요)
+   · 'stocktm.portfolios.v1' : 포트폴리오 여러 개 {v:1, cp:선택한 포트폴리오, pfs:[{id,title,u,games:[...]}], dels:[지운 id들]} */
+const KEY = 'stocktm.v1', PKEY = 'stocktm.portfolios.v1', DEF_TITLE = '내 포트폴리오';
 const $ = s => document.querySelector(s);
+let LEGACY = []; // stocktm.v1 에 들어 있던 투자 기록 (첫 실행 때 첫 포트폴리오가 돼요)
 let DATA, D, S, BY = {};
 let st = load();
-let draft = { yearsAgo: 3, date: null, budget: null, sel: {}, q: '', sellMode:'hold', sellDate:null, sellCal:false };
+let draft = { date: null, sel: {}, q: '', sellDate: null };
+const DEF_YEARS = 3; // 처음 채워 두는 날짜: 3년 전 (직접 바꿀 수 있어요)
 let rankPeriod = '1Y';
 
 function load(){
-  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.games) return v; } catch(e){}
-  return { v:1, cur:'KRW', theme:'dark', budget:{KRW:10000000, USD:10000}, games:[], cg:null, tab:'tm' };
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.games) { LEGACY = Array.isArray(v.games) ? v.games : []; const {games, ...rest} = v; return rest; } } catch(e){}
+  return { v:1, cur:'KRW', theme:'dark', budget:{KRW:10000000, USD:10000}, cg:null, tab:'tm' };
 }
-let hiddenGames = []; // 데이터에 없는 종목이 든 기록: 화면에서만 숨기고 저장은 그대로 유지
-function save(){ localStorage.setItem(KEY, JSON.stringify({...st, games:[...st.games, ...hiddenGames]})); }
+const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+function serPF(j){ // 저장·클라우드용: 데이터에 없는 종목이 든 기록(hid)도 그대로 함께 보관
+  return { v:1, cp:j.cp, pfs:j.pfs.map(p=>({ id:p.id, title:p.title, u:p.u||0, games:[...p.games, ...(p.hid||[])] })), dels:j.dels||[] };
+}
+function loadPF(){
+  let j = null; try { j = JSON.parse(localStorage.getItem(PKEY)); } catch(e){}
+  if (j && Array.isArray(j.pfs) && j.pfs.length){
+    j.pfs.forEach(p=>{ p.games = Array.isArray(p.games) ? p.games : []; p.hid = []; p.title = p.title || DEF_TITLE; });
+    j.dels = Array.isArray(j.dels) ? j.dels : [];
+    // 옛 버전 화면이 stocktm.v1 에만 새로 남긴 기록이 있으면 첫 포트폴리오로 가져와요 (지운 기록은 제외)
+    const known = new Set(j.dels); j.pfs.forEach(p=>p.games.forEach(g=>known.add(g.id)));
+    const extra = LEGACY.filter(g=>g && g.id && !known.has(g.id)); if (extra.length) j.pfs[0].games.unshift(...extra);
+    // 지운 기록 id가 아직 포트폴리오 안에 남아 있으면 빼요 (클라우드에서 다른 기기의 지움이 전해졌을 때)
+    const dead = new Set(j.dels);
+    j.pfs = j.pfs.filter(p=>!dead.has(p.id)); if (!j.pfs.length) j.pfs = [{ id:'p-main', title:DEF_TITLE, games:[], hid:[] }];
+    j.pfs.forEach(p=>{ p.games = p.games.filter(g=>!dead.has(g.id)); });
+    if (!j.pfs.some(p=>p.id===j.cp)) j.cp = j.pfs[0].id;
+    return j;
+  }
+  // 첫 실행: 옛 기록 → 첫 포트폴리오. stocktm.v1 은 지우지 않아요.
+  j = { v:1, cp:'p-main', pfs:[{ id:'p-main', title:DEF_TITLE, games:LEGACY.slice(), hid:[] }], dels:[] };
+  try { localStorage.setItem(PKEY, JSON.stringify(serPF(j))); } catch(e){}
+  return j;
+}
+let PF = loadPF();
+const curPf = () => PF.pfs.find(p=>p.id===PF.cp) || PF.pfs[0];
+const games = () => curPf().games;
+function save(local){
+  const ser = serPF(PF);
+  try {
+    localStorage.setItem(KEY, JSON.stringify({...st, games: ser.pfs.flatMap(p=>p.games)}));
+    localStorage.setItem(PKEY, JSON.stringify(ser));
+  } catch(e){}
+  // 클라우드 백업 연결(stm-cloud.js)에 알려 줌 — 저장 방식은 그대로
+  if (!local){ try { dispatchEvent(new Event('stm-saved')); } catch(e){} }
+}
 
 /* ---------- 데이터 도우미 ---------- */
 const last = () => D.length - 1;
@@ -105,8 +143,7 @@ function bindChart(){
 }
 /* ---------- 화면 1: 타임머신 투자 ---------- */
 function vTM(){
-  const quick = [1,3,5,10];
-  const date = draft.date || yearsAgoDate(draft.yearsAgo);
+  const date = draft.date || (draft.date = yearsAgoDate(DEF_YEARS));
   const bi = idxOn(date);
   const sellI = draftSellIdx(bi);
   const bud = st.budget[st.cur];
@@ -118,17 +155,13 @@ function vTM(){
   <h2>과거로 돌아가 투자해 볼까요?</h2>
   <p class="lead">시가총액 Top 50 중에서 골라, 그때 샀다면 지금 얼마일지 알려드려요.</p>
   <div class="card"><div class="step">1단계</div><h3>언제로 갈까요?</h3>
-    <div class="chips">${quick.map(y=>`<button class="chip ${!draft.date&&draft.yearsAgo===y?'on':''}" data-y="${y}">${y}년 전</button>`).join('')}
-      <button class="chip ${draft.date?'on':''}" id="pickCal">날짜 직접 고르기</button></div>
-    ${draft.date!==null?`<input type="date" class="datein" id="dateIn" min="${D[0]}" max="${D[last()-1]}" value="${draft.date}">`:''}
+    <input type="date" class="datein" id="dateIn" min="${D[0]}" max="${D[last()-1]}" value="${draft.date}" aria-label="매수 날짜">
+    <div class="label small">${kDate(D[0])} ~ ${kDate(D[last()-1])} 중에서 날짜를 골라 기록해 주세요</div>
     <div class="dategrid num"><span class="nw">매수일</span><span class="dv nw"><b class="num">${kDate(D[bi])}</b> · 그때 환율 <span class="num">${fx(bi).toFixed(0)}원/$</span></div>
   </div>
   <div class="card"><div class="step">2단계 · 선택</div><h3>언제 팔까요?</h3>
-    <div class="chips"><button class="chip ${draft.sellMode==='hold'?'on':''}" data-sm="hold">계속 보유 (지금)</button>
-      ${[['1m','1개월 뒤'],['3m','3개월 뒤'],['6m','6개월 뒤']].map(([k,l])=>{ const ok=addMonths(D[bi], +k[0]) <= D[last()];
-        return `<button class="chip ${draft.sellMode===k?'on':''} ${ok?'':'dis'}" data-sm="${ok?k:''}">${l}</button>`; }).join('')}
-      <button class="chip ${draft.sellMode==='cal'?'on':''}" data-sm="cal">날짜 직접 고르기</button></div>
-    ${draft.sellMode==='cal'?`<input type="date" class="datein" id="sellIn" min="${D[Math.min(bi+1,last())]}" max="${D[last()]}" value="${draft.sellDate||''}">`:''}
+    <div class="sell-edit"><div class="chips"><input type="date" class="datein" id="sellIn" min="${D[Math.min(bi+1,last())]}" max="${D[last()]}" value="${draft.sellDate||''}" aria-label="매도 날짜 (선택)">
+      ${draft.sellDate?`<button class="txt sub" id="sellClear" data-gc="sell-clear">지우기</button>`:''}</div></div>
     <div class="dategrid num">${sellI!=null?`<span class="nw">매도일</span><span class="dv nw"><b class="num">${kDate(D[sellI])}</b> · 그때 환율 <span class="num">${fx(sellI).toFixed(0)}원/$</span></span>`:'<span class="nw">비워 두면 <b>지금까지 보유</b>한 걸로 계산해요</span><span></span>'}</div>
   </div>
   <div class="card"><div class="step">3단계</div><h3>얼마를 넣을까요? <button class="txt sub" id="budReset">기본값</button></h3>
@@ -148,16 +181,18 @@ function vTM(){
           `<div class="rt num ${cls(r)}">${ok?pct(r):''}<small>${ok?'그때부터 지금':''}</small></div>`}
       </div>`; }).join('')}
   </div>
-  <button class="cta num" id="go" ${selT.length&&totW>0?'':'disabled'}>${selT.length?(sellI!=null?`<span class="nw">${kDate(D[bi])} 매수 → ${kDate(D[sellI])} 매도</span><span class="nw"> · ${selT.length}종목 투자하기</span>`:`${kDate(D[bi])}에 ${selT.length}종목 투자하기`):'종목을 골라 주세요'}</button>`;
+  <div class="card savein"><div class="label">저장할 포트폴리오</div>
+    <div class="games">${PF.pfs.map(x=>`<button class="chip ${x.id===PF.cp?'on':''}" data-savepf="${x.id}">${esc(x.title)}</button>`).join('')}</div></div>
+  <button class="cta num" data-gc="invest-save" id="go" ${selT.length&&totW>0?'':'disabled'}>${selT.length?(sellI!=null?`<span class="nw">${kDate(D[bi])} 매수 → ${kDate(D[sellI])} 매도</span><span class="nw"> · ${selT.length}종목 투자하기</span>`:`${kDate(D[bi])}에 ${selT.length}종목 투자하기`):'종목을 골라 주세요'}</button>`;
 }
 function bindTM(){
-  document.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{draft.yearsAgo=+b.dataset.y; draft.date=null; render();});
-  document.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{ if(!b.dataset.sm) return; draft.sellMode=b.dataset.sm;
-    if (draft.sellMode==='cal' && !draft.sellDate) { const bi=idxOn(draft.date||yearsAgoDate(draft.yearsAgo)); draft.sellDate=D[Math.min(idxOn(addMonths(D[bi],1)),last())]; }
-    render(); });
-  const si=$('#sellIn'); if(si) si.onchange=()=>{ if(si.value){draft.sellDate=si.value; render();} };
-  $('#pickCal').onclick=()=>{ draft.date = draft.date || yearsAgoDate(draft.yearsAgo); render(); };
-  const di=$('#dateIn'); if(di) di.onchange=()=>{ if(di.value){draft.date=di.value; render();} };
+  const si=$('#sellIn'); si.onchange=()=>{ draft.sellDate = si.value || null; render(); };
+  const sc=$('#sellClear'); if(sc) sc.onclick=()=>{ draft.sellDate=null; render(); };
+  const di=$('#dateIn'); di.onchange=()=>{ if(di.value){
+      draft.date = di.value < D[0] ? D[0] : di.value > D[last()-1] ? D[last()-1] : di.value;
+      if (draft.sellDate && idxOn(draft.sellDate) <= idxOn(draft.date)) draft.sellDate = null; // 매수일보다 앞서면 매도일 비움
+      render(); } };
+  document.querySelectorAll('[data-savepf]').forEach(b=>b.onclick=()=>{ PF.cp=b.dataset.savepf; st.cg=null; save(); render(); });
   $('#budIn').onchange=e=>{ const v=+e.target.value.replace(/[^\d.]/g,''); if(v>0){ st.budget[st.cur]=v; save(); } render(); };
   $('#budReset').onclick=()=>{ st.budget={KRW:10000000,USD:10000}; save(); render(); };
   const q=$('#q'); q.oninput=()=>{ draft.q=q.value; const pos=q.selectionStart; render(); const n=$('#q'); n.focus(); n.setSelectionRange(pos,pos); };
@@ -169,29 +204,33 @@ function bindTM(){
   const eq=$('#eq'); if(eq) eq.onclick=()=>{equalize(); render();};
   const go=$('#go'); if(go) go.onclick=invest;
 }
-function addMonths(ds, m){ const d=new Date(ds); d.setMonth(d.getMonth()+m); return d.toISOString().slice(0,10); }
+const esc = t => String(t).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function draftSellIdx(bi){
-  let ds = null;
-  if (['1m','3m','6m'].includes(draft.sellMode)) ds = addMonths(D[bi], +draft.sellMode[0]);
-  else if (draft.sellMode === 'cal' && draft.sellDate) ds = draft.sellDate;
+  const ds = draft.sellDate;
   if (!ds || ds > D[last()]) return null;
   const i = idxOn(ds); return i > bi ? i : null;
 }
 function equalize(){ const k=Object.keys(draft.sel); k.forEach(t=>draft.sel[t]=+(100/k.length).toFixed(1)); }
 function invest(){
-  const bi = idxOn(draft.date || yearsAgoDate(draft.yearsAgo));
+  const bi = idxOn(draft.date || yearsAgoDate(DEF_YEARS));
   const picks = Object.entries(draft.sel).filter(([,w])=>w>0).map(([t,w])=>({t,w:+w}));
   const sei = draftSellIdx(bi);
   const g = { id:'g'+Date.now(), created:new Date().toISOString(), date:D[bi], cur:st.cur, budget:st.budget[st.cur], picks, sell: sei!=null ? D[sei] : null };
-  st.games.unshift(g); st.cg=g.id; st.tab='pf'; draft.sel={}; save(); render(); toast('타임머신 투자를 저장했어요');
+  g.u=Date.now(); games().unshift(g); curPf().u=g.u; st.cg=g.id; st.tab='pf'; draft.sel={}; draft.sellDate=null; save(); render(); toast(`「${curPf().title}」에 저장했어요`);
 }
 
 /* ---------- 화면 2: 내 포트폴리오 ---------- */
 let sellEdit = null; // 기록의 매도일 바꾸기 패널
 function endWord(c){ return c.closed ? `${kDate(D[c.e])} 매도했다면` : '지금'; }
 function vPF(){
-  if(!st.games.length) return `<h2>내 포트폴리오</h2><div class="card empty">아직 투자한 기록이 없어요.<br><button class="txt big" data-go="tm">타임머신 투자하러 가기</button></div>`;
-  const g = st.games.find(x=>x.id===st.cg) || st.games[0]; st.cg=g.id;
+  const GL = games(), pf = curPf();
+  const bar = `<div class="pf-tabs"><div class="games pfs">${PF.pfs.map(x=>`<button class="chip ${x.id===pf.id?'on':''}" data-pf="${x.id}" data-gc="pf-switch">${esc(x.title)}</button>`).join('')}
+</div>
+    <div class="pf-titlebox"><input class="pf-title" id="pfTitle" maxlength="24" value="${esc(pf.title)}" aria-label="포트폴리오 제목 (눌러서 수정)" enterkeyhint="done"><span class="pf-pen">제목 수정</span></div></div>`;
+  const head = `<div class="h2row"><h2>내 포트폴리오</h2><button class="txt nw" id="pfAdd" data-gc="pf-add">＋ 새 포트폴리오</button></div>`;
+  const delPf = PF.pfs.length>1 ? `<div style="text-align:right;margin:2px 0 8px"><button class="txt sub" id="delPf" data-gc="pf-delete">이 포트폴리오 삭제</button></div>` : '';
+  if(!GL.length) return `${head}${bar}<div class="card empty">이 포트폴리오엔 아직 투자한 기록이 없어요.<br><button class="txt big" data-go="tm">타임머신 투자하러 가기</button></div>${delPf}`;
+  const g = GL.find(x=>x.id===st.cg) || GL[0]; st.cg=g.id;
   const c = calc(g), L=last();
   const ser=[], idxs=[]; for(let i=c.b;i<=c.e;i++){ ser.push(toCur(c.val(i), i)); idxs.push(i); }
   const pnl = c.nowDisp - c.costDisp;
@@ -207,8 +246,8 @@ function vPF(){
   const se = sellEdit===g.id ? `<div class="sell-edit">
       <div class="chips"><button class="chip ${!g.sell?'on':''}" data-se="hold">계속 보유 (지금)</button>
         <input type="date" class="datein" id="seIn" min="${D[Math.min(c.b+1,L)]}" max="${D[L]}" value="${g.sell||D[c.e]}"></div></div>` : '';
-  return `<h2>내 포트폴리오</h2>
-  <div class="games">${st.games.map((x,i)=>`<button class="chip ${x.id===g.id?'on':''}" data-g="${x.id}">${kDate(x.date).slice(2)}${x.sell?' → '+kDate(x.sell).slice(2):''} · ${x.picks.length}종목</button>`).join('')}</div>
+  return `${head}${bar}
+  <div class="games">${GL.map((x,i)=>`<button class="chip ${x.id===g.id?'on':''}" data-g="${x.id}">${kDate(x.date).slice(2)}${x.sell?' → '+kDate(x.sell).slice(2):''} · ${x.picks.length}종목</button>`).join('')}</div>
   <div class="card">
     <div class="label">${kDate(g.date)}에 ${money(c.costDisp)} 투자${c.closed?`하고 <span class="nw">${kDate(D[c.e])}에 팔았다면</span>`:'<span class="nw">했다면 지금</span>'}</div>
     <div class="big-val num">${money(c.nowDisp)}</div>
@@ -228,16 +267,33 @@ function vPF(){
     ${se}
     <div class="kv"><span>기준</span><span>배당 재투자·분할 반영 종가</span></div>
     <div style="text-align:right;margin-top:6px"><button class="txt sub" id="delG">이 기록 지우기</button></div>
-  </div>`;
+  </div>${delPf}`;
+}
+function bindPfBar(){
+  document.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{ PF.cp=b.dataset.pf; st.cg=null; sellEdit=null; save(); render(); });
+  const add=$('#pfAdd'); if(add) add.onclick=()=>{
+    let n=PF.pfs.length+1; while(PF.pfs.some(p=>p.title==='포트폴리오 '+n)) n++;
+    const p={ id:newId('p'), title:'포트폴리오 '+n, games:[], hid:[], u:Date.now() };
+    PF.pfs.push(p); PF.cp=p.id; st.cg=null; sellEdit=null; save(); render();
+    const t=$('#pfTitle'); if(t){ t.focus(); t.select(); } };
+  const t=$('#pfTitle'); if(t){
+    t.onkeydown=e=>{ if(e.key==='Enter') t.blur(); };
+    t.onchange=()=>{ const v=t.value.trim().slice(0,24); const p=curPf();
+      if(v && v!==p.title){ p.title=v; p.u=Date.now(); save(); }
+      render(); }; }
+  const d=$('#delPf'); if(d) d.onclick=()=>{ const p=curPf(), n=p.games.length+(p.hid||[]).length;
+    if(PF.pfs.length>1 && confirm(`「${p.title}」 포트폴리오를 지울까요?\n안의 투자 기록 ${n}개도 함께 지워져요.`)){
+      const i=PF.pfs.indexOf(p); PF.dels.push(p.id, ...[...p.games,...(p.hid||[])].map(g=>g.id));
+      PF.pfs.splice(i,1); PF.cp=PF.pfs[Math.max(0,i-1)].id; st.cg=null; sellEdit=null; save(); render(); } };
 }
 function bindPF(){
-  bindChart();
+  bindChart(); bindPfBar();
   document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{st.cg=b.dataset.g; sellEdit=null; save(); render();});
   const sb=$('#sellBtn'); if(sb) sb.onclick=()=>{ sellEdit = sellEdit ? null : st.cg; render(); };
-  document.querySelectorAll('[data-se]').forEach(b=>b.onclick=()=>{ const g=st.games.find(x=>x.id===st.cg); g.sell=null; save(); render(); });
-  const se=$('#seIn'); if(se) se.onchange=()=>{ const g=st.games.find(x=>x.id===st.cg); const c=calc(g);
-    const i=idxOn(se.value); g.sell = (se.value && i>c.b && i<last()) ? D[i] : null; save(); render(); };
-  const d=$('#delG'); if(d) d.onclick=()=>{ if(confirm('이 투자 기록을 지울까요?')){ st.games=st.games.filter(x=>x.id!==st.cg); st.cg=null; save(); render(); } };
+  document.querySelectorAll('[data-se]').forEach(b=>b.onclick=()=>{ const g=games().find(x=>x.id===st.cg); g.sell=null; g.u=Date.now(); curPf().u=g.u; save(); render(); });
+  const se=$('#seIn'); if(se) se.onchange=()=>{ const g=games().find(x=>x.id===st.cg); const c=calc(g);
+    const i=idxOn(se.value); g.sell = (se.value && i>c.b && i<last()) ? D[i] : null; g.u=Date.now(); curPf().u=g.u; save(); render(); };
+  const d=$('#delG'); if(d) d.onclick=()=>{ if(confirm('이 투자 기록을 지울까요?')){ const p=curPf(); p.games=p.games.filter(x=>x.id!==st.cg); p.u=Date.now(); PF.dels.push(st.cg); st.cg=null; save(); render(); } };
 }
 
 /* ---------- 화면 3: 매일 업데이트 ---------- */
@@ -246,7 +302,7 @@ function vToday(){
   const upN=list.filter(s=>s.d1>0).length, dnN=list.filter(s=>s.d1<0).length;
   const avg=list.reduce((a,s)=>a+s.d1,0)/list.length;
   let mine='';
-  if(st.games.length){ mine = st.games.slice(0,3).map(g=>{ const c=calc(g);
+  if(games().length){ mine = games().slice(0,3).map(g=>{ const c=calc(g);
       if (c.closed) return `<div class="row"><div class="nm"><b>${kDate(g.date)} 투자</b><small>${g.picks.length}종목 · ${kDate(D[c.e])} 매도</small></div><div class="rt num ${cls(c.ret)}">${pct(c.ret)}<small>매도 시 수익률</small></div></div>`;
       const a=toCur(c.val(L-1),L-1), b=c.nowDisp, r=(b/a-1)*100;
       return `<div class="row"><div class="nm"><b>${kDate(g.date)} 투자</b><small>${g.picks.length}종목</small></div><div class="rt num ${cls(r)}">${pct(r)}<small>${signMoney(b-a)}</small></div></div>`;}).join('');
@@ -270,13 +326,13 @@ function vRank(){
       return {s, r:(toCur(px(s,L),L)/toCur(p0,b)-1)*100}; });
   const ok=rows.filter(x=>x.r!=null).sort((a,b)=>b.r-a.r), na=rows.filter(x=>x.r==null);
   const mx=Math.max(...ok.map(x=>Math.abs(x.r)),1);
-  let games='';
-  if(st.games.length){ games=`<div class="card"><h3>내 게임 순위</h3>${st.games.map(g=>({g,c:calc(g)})).sort((a,b)=>b.c.ret-a.c.ret).map((x,i)=>
+  let mine='';
+  if(games().length){ mine=`<div class="card"><h3>내 게임 순위</h3>${games().map(g=>({g,c:calc(g)})).sort((a,b)=>b.c.ret-a.c.ret).map((x,i)=>
     `<div class="row"><div class="rk num">${i+1}</div><div class="nm"><b>${kDate(x.g.date)} 투자</b><small>${x.g.picks.map(p=>BY[p.t].ko).slice(0,3).join(', ')}${x.g.picks.length>3?' 외':''}</small></div><div class="rt num ${cls(x.c.ret)}">${pct(x.c.ret)}</div></div>`).join('')}</div>`; }
   return `<h2>랭킹·비교</h2>
   <p class="lead">${P[rankPeriod][0]} 전(${kDate(D[b])})에 샀다면 · ${st.cur==='KRW'?'원화 기준(환율 포함)':'달러 기준'}</p>
-  <div class="chips" style="margin:0 0 10px">${Object.entries(P).map(([k,v])=>`<button class="chip ${k===rankPeriod?'on':''}" data-p="${k}">${v[0]}</button>`).join('')}</div>
-  ${games}
+  <div class="chips" style="margin:0 0 10px">${Object.entries(P).map(([k,v])=>`<button class="chip ${k===rankPeriod?'on':''}" data-p="${k}" data-gc="rank-${k.toLowerCase()}">${v[0]}</button>`).join('')}</div>
+  ${mine}
   <div class="card"><h3>종목 수익률 순위</h3>
   ${ok.map((x,i)=>`<div class="row"><div class="rk num">${i+1}</div><div class="nm"><b>${x.s.ko}</b>
      <div class="bar" style="width:${Math.abs(x.r)/mx*100}%;background:var(--${x.r>=0?'up':'down'});opacity:.55"></div></div>
@@ -298,10 +354,24 @@ document.querySelectorAll('#curSeg button').forEach(b=>b.onclick=()=>{st.cur=b.d
 $('#themeBtn').onclick=()=>{ st.theme = st.theme==='dark'?'light':'dark'; save(); render(); };
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ st.tab=b.dataset.tab; save(); scrollTo(0,0); render(); });
 
+/* 데이터에 없는 종목이 든 기록: 화면에서만 숨기고 저장은 그대로 유지 */
+function applyHidden(){ PF.pfs.forEach(p=>{ const all=[...p.games, ...(p.hid||[])];
+  p.games = all.filter(g=>g.picks && g.picks.every(x=>BY[x.t])); p.hid = all.filter(g=>!(g.picks && g.picks.every(x=>BY[x.t]))); }); }
+/* 클라우드(stm-cloud.js)와 주고받는 창구 */
+window.STApp = {
+  get: () => serPF(PF),
+  set: (j) => {
+    const editingTitle = document.activeElement && document.activeElement.id === 'pfTitle';
+    const keepCp = PF.cp; PF = { v:1, cp:j.cp, pfs:j.pfs.map(p=>({ id:p.id, title:p.title, u:p.u||0, games:p.games, hid:[] })), dels:j.dels||[] };
+    PF.cp = PF.pfs.some(p=>p.id===keepCp) ? keepCp : (PF.pfs.some(p=>p.id===PF.cp) ? PF.cp : PF.pfs[0].id);
+    if (D) applyHidden(); save(true);
+    if (D && !editingTitle) render();   // 제목을 고치는 중이면 화면은 그대로 둬요
+  },
+  ready: () => !!D
+};
 fetch('data/top50.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{
   DATA=j; D=j.d; j.s.forEach(s=>BY[s.t]=s); S=j.s.filter(s=>s.rank!=null);
-  hiddenGames = st.games.filter(g=>!g.picks.every(p=>BY[p.t]));
-  st.games = st.games.filter(g=>g.picks.every(p=>BY[p.t]));
+  applyHidden();
   $('#asof').textContent = '최근 종가 '+kDate(D[last()]);
   render();
 }).catch(()=>{ $('#view').innerHTML='<div class="card empty">데이터를 불러오지 못했어요.<br>잠시 뒤 다시 열어 주세요.</div>'; });

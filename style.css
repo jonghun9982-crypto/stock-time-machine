@@ -112,3 +112,35 @@ h2{font-size:22px;font-weight:800;letter-spacing:-.4px;margin:10px 4px 4px}
 
 /* ===== 투자 버튼 겹침 수정: 떠 있지 않고 종목 목록 아래 원래 자리에 둬요 ===== */
 .cta{position:static}
+
+/* ===== v3: 포트폴리오 여러 개 · 설정 영역 ===== */
+.hide{display:none!important}
+.pf-tabs{margin:0 0 10px}
+.games.pfs{align-items:center;margin-bottom:2px}
+.pf-titlebox{display:flex;align-items:baseline;gap:8px;margin:2px 4px 8px;border-bottom:1px dashed var(--line)}
+.pf-title{flex:1;min-width:0;background:none;border:0;outline:none;font-size:20px;font-weight:800;letter-spacing:-.3px;padding:6px 0;color:var(--text)}
+.pf-title:focus{border-bottom:2px solid var(--accent);margin-bottom:-1px}
+.pf-pen{color:var(--faint);font-size:12px;white-space:nowrap}
+.savein{padding:14px 18px 10px}
+.savein .games{margin:8px 0 0;padding-bottom:2px}
+.datein{font-size:16px;min-height:42px}
+.settings{margin:6px 16px 4px;background:var(--card);border-radius:var(--radius);padding:0 18px}
+.settings>summary{cursor:pointer;list-style:none;padding:14px 0;font-size:14px;font-weight:600;color:var(--sub)}
+.settings>summary::-webkit-details-marker{display:none}
+.settings>summary::after{content:'＋';float:right;color:var(--faint)}
+.settings[open]>summary::after{content:'－'}
+.set-sec{padding:4px 0 16px;border-top:1px solid var(--line)}
+.set-sec:first-of-type{border-top:0}
+.set-sec h4{font-size:14px;font-weight:700;margin:12px 0 6px;display:flex;justify-content:space-between;align-items:center}
+.pill{font-size:12px;font-weight:600;color:var(--sub)}
+.pill.st-ok{color:var(--text)} .pill.st-err{color:var(--up)}
+.set-row{display:flex;gap:12px;align-items:center;margin-top:8px}
+.txt:disabled{color:var(--faint);cursor:default}
+.set-switch{display:flex;gap:12px;align-items:flex-start;margin:4px 0 10px;cursor:pointer}
+.set-switch input{width:22px;height:22px;margin-top:2px;accent-color:var(--accent);flex:none}
+.set-switch b{display:block;font-size:15px;font-weight:600}
+.set-switch small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+.h2row{display:flex;justify-content:space-between;align-items:center}
+.h2row .txt{margin-top:8px}
+.tip[hidden]{display:none}
+

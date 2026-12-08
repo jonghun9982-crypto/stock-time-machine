@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#141b24"/><stop offset="1" stop-color="#0b1017"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- 되감기 고리: 시계 반대 방향 화살표 -->
+  <path d="M331,126.1 A150,150 0 1 0 406,256" fill="none" stroke="#e9eef5" stroke-width="26" stroke-linecap="round"/>
+  <path d="M368,262 L444,262 L406,206 Z" fill="#e9eef5" stroke="#e9eef5" stroke-width="10" stroke-linejoin="round"/>
+  <!-- 상승 차트 (한국식: 상승 빨강) -->
+  <polyline points="178,322 222,278 256,300 296,240 336,196" fill="none" stroke="#f04452" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="336" cy="196" r="17" fill="#f04452"/>
+</svg>

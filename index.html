@@ -5,29 +5,58 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1017">
 <title>주식 타임머신</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="주식 타임머신">
 <link rel="stylesheet" href="style.css">
+<script>/* 저장된 테마를 화면을 그리기 전에 적용 (시작 로그인 화면도 같은 테마로 보이게).
+   기존 사용자(투자 기록이 하나라도 있음)는 시작 로그인 화면을 띄우지 않아요 → 공용 모듈의 'skip' 표시를 미리 켜 둬요. */
+(function(){try{var st=JSON.parse(localStorage.getItem('stocktm.v1')||'null');
+ if(st&&st.theme==='light')document.documentElement.dataset.theme='light';
+ if(localStorage.getItem('stockTimeMachine.cloud.skip')==='1')return;
+ var pk=JSON.parse(localStorage.getItem('stocktm.portfolios.v1')||'null');
+ var used=(st&&Array.isArray(st.games)&&st.games.length>0)||(pk&&Array.isArray(pk.pfs)&&pk.pfs.some(function(p){return (p.games||[]).length>0}));
+ if(used)localStorage.setItem('stockTimeMachine.cloud.skip','1');
+}catch(e){}})();</script>
 </head>
 <body>
 <header class="top">
   <div class="brand">주식 타임머신</div>
   <div class="top-right">
     <div class="seg" id="curSeg" role="group" aria-label="통화">
-      <button data-cur="KRW">₩</button><button data-cur="USD">$</button>
+      <button data-cur="KRW" data-gc="cur-krw">₩</button><button data-cur="USD" data-gc="cur-usd">$</button>
     </div>
-    <button class="txt" id="themeBtn">화이트</button>
+    <button class="txt" id="themeBtn" data-gc="theme-toggle">화이트</button>
   </div>
 </header>
 
 <main id="view"></main>
 
+<details class="settings" id="settings">
+  <summary>설정 · 계정 · 개인정보</summary>
+  <div class="set-cloud" id="cloudMount" data-gc="cloud-panel"></div>
+  <div class="set-row set-tologin"><button class="txt sub" id="toLoginBtn" data-gc="to-login">로그인 화면 다시 보기</button></div>
+  <section class="set-sec">
+    <h4>분석</h4>
+    <label class="set-switch"><input type="checkbox" id="gaOpt"><span><b>내 기기 분석 제외</b><small>켜 두면 이 기기의 사용 기록은 통계에서 빠져요</small></span></label>
+    <p class="label small">앱 개선을 위해 Google Analytics로 화면 방문과 버튼 사용 횟수만 세요. 이때 쿠키를 써요. 모의투자 내역은 보내지 않고, 광고에도 쓰지 않아요.</p>
+  </section>
+</details>
 <footer class="note">게임용 모의투자이며 투자 조언이 아니에요 · <span id="asof"></span></footer>
 
 <nav class="tabs">
-  <button data-tab="tm">타임머신</button>
-  <button data-tab="pf">내 포트폴리오</button>
-  <button data-tab="today">매일 업데이트</button>
-  <button data-tab="rank">랭킹</button>
+  <button data-tab="tm" data-gc="tab-tm">타임머신</button>
+  <button data-tab="pf" data-gc="tab-pf">내 포트폴리오</button>
+  <button data-tab="today" data-gc="tab-today">매일 업데이트</button>
+  <button data-tab="rank" data-gc="tab-rank">랭킹</button>
 </nav>
+<script src="ga.js"></script>
 <script src="app.js"></script>
+<script src="cloudsync.js"></script>
+<script src="stm-cloud.js"></script>
 </body>
 </html>
