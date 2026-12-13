@@ -1,11 +1,13 @@
 {
- "built_at_kst": "2026-12-13 18:43 KST",
+ "built_at_kst": "2026-12-13 22:20 KST",
  "top50_source": "companiesmarketcap",
  "first_date": "2016-01-04",
  "last_date": "2026-12-13",
- "n_stocks": 51,
- "n_top50": 50,
- "missing": [],
+ "n_stocks": 50,
+ "n_top50": 49,
+ "missing": [
+  "ABBV"
+ ],
  "coverage": {
   "AAPL": "2016-01-04",
   "MSFT": "2016-01-04",
@@ -31,7 +33,6 @@
   "JNJ": "2016-01-04",
   "000660.KS": "2016-01-04",
   "MA": "2016-01-04",
-  "ABBV": "2016-01-04",
   "ASML": "2016-01-04",
   "601939.SS": "2016-01-04",
   "COST": "2016-01-04",
