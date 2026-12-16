@@ -88,7 +88,7 @@ async function sync(opt){opt=opt||{};if(!user||!cloud||mock)return;if(running){a
    if(!confirm('다른 기기에서 '+lost.length+'개 항목이 지워졌어요. 이 기기에서도 지울까요?\n\n[취소]를 누르면 이 기기의 기록을 클라우드에 다시 올려요.')){M=merge3(new Map(),L,C,O.resolve);gone=[]}}
   if(!sameMap(M,L)&&defer){   // 화면 반영은 입력이 끝난 뒤에 (그동안 받은 내용은 클라우드에 그대로 있어요)
    var Mv=new Map(B||[]);M.forEach(function(v,k){if(L.has(k))Mv.set(k,L.get(k))});   // 지난 기준에 이 기기 항목만 갱신 (받은 항목·이 기기에서 지운 항목은 나중에 반영)
-   var opsD=[];L.forEach(function(v,k){if(C.get(k)!==v&&(!B||B.get(k)!==fp(v)||!C.has(k)))opsD.push(['set',k,v])});   // 이 기기에서 바뀐 것만 올림 (다른 기기가 고친 내용은 덮지 않음)
+   var opsD=[];L.forEach(function(v,k){if(C.get(k)!==v&&(!C.has(k)||(B&&B.get(k)!==fp(v)&&B.get(k)===fp(C.get(k)))))opsD.push(['set',k,v])});   // 이 기기에서 바뀐 것만 올림 (다른 기기가 고친 내용은 덮지 않음)
    for(var j=0;j<opsD.length;j+=400){var bd=F.fs.writeBatch(db);opsD.slice(j,j+400).forEach(function(o){bd.set(F.fs.doc(col(),docId(o[1])),{k:o[1],d:o[2],u:F.fs.serverTimestamp()})});await bd.commit()}
    baseSet(Mv);deferLater();pendSoon()}
   else{
