@@ -347,6 +347,11 @@ function render(){
   document.querySelectorAll('#curSeg button').forEach(b=>b.classList.toggle('on', b.dataset.cur===st.cur));
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===st.tab));
   const V={tm:[vTM,bindTM], pf:[vPF,bindPF], today:[vToday,()=>{}], rank:[vRank,()=>document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{rankPeriod=b.dataset.p; render();})]}[st.tab];
+  // v4: 「계정」 탭 — 클라우드 백업 패널·로그인 화면 다시 보기·분석 설정을 보여 줘요
+  const acct=st.tab==='acct', AV=$('#acctView');
+  if(AV)AV.hidden=!acct; $('#view').hidden=acct;
+  if(acct){ $('#view').innerHTML=''; const cs=document.getElementById('cloudSync'); if(cs&&!cs.open)cs.open=true; return; }
+  if(!V){ st.tab='tm'; return render(); }
   $('#view').innerHTML=V[0](); V[1]();
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{st.tab=b.dataset.go; save(); render();});
 }

@@ -51,6 +51,6 @@ CloudSync.init({app:'stockTimeMachine',title:'주식 타임머신',
 (function(){
  var back=document.getElementById('toLoginBtn');
  if(back)back.onclick=function(){try{localStorage.removeItem('stockTimeMachine.cloud.skip')}catch(e){}
-  var st=document.getElementById('settings'); if(st)st.open=false; window.CloudSync.render(); scrollTo(0,0)};
+  window.CloudSync.render(); scrollTo(0,0)};
 })();
 })();
