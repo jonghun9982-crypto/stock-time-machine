@@ -9,8 +9,8 @@
    사용: CloudSync.init({app, title, what, read, write, mount, theme, ...}) — 각 앱의 *-cloud.js 참고 */
 (function(){'use strict';
 var SDK='https://www.gstatic.com/firebasejs/10.12.5/';
-/* 공개용 Firebase 웹 설정 (비밀 아님 · 도메인 제한 + 본인 전용 규칙으로 보호) — My Sleep과 같은 프로젝트 */
-var CFG={apiKey:"AIzaSyB2H5OB3Dv3qCD2n51qAIm4s6Cun91ihAc",authDomain:"my-sleep-sync-8340c.firebaseapp.com",projectId:"my-sleep-sync-8340c",storageBucket:"my-sleep-sync-8340c.firebasestorage.app",messagingSenderId:"470618915839",appId:"1:470618915839:web:f6033f4c442f4f171d5dca"};
+/* 공개용 Firebase 웹 설정 (비밀 아님 · 도메인 제한 + 본인 전용 규칙으로 보호) — 주식 타임머신 전용 프로젝트 */
+var CFG={apiKey:"AIzaSyA2D9tJVRWUzEWxCMT0tGf8Yn7svzAszmM",authDomain:"stock-time-machine-app.firebaseapp.com",projectId:"stock-time-machine-app",storageBucket:"stock-time-machine-app.firebasestorage.app",messagingSenderId:"211450291925",appId:"1:211450291925:web:f50d11e5b8ad6db598245c"};
 
 function h53(s,seed){var h1=0xdeadbeef^(seed||0),h2=0x41c6ce57^(seed||0);for(var i=0,ch;i<s.length;i++){ch=s.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
