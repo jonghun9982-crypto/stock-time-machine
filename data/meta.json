@@ -1,15 +1,14 @@
 {
- "built_at_kst": "2026-12-19 10:27 KST",
+ "built_at_kst": "2026-12-19 14:03 KST",
  "top50_source": "companiesmarketcap",
  "first_date": "2016-01-04",
  "last_date": "2026-12-18",
- "n_stocks": 51,
- "n_top50": 49,
- "missing": [
-  "GOOG"
- ],
+ "n_stocks": 52,
+ "n_top50": 50,
+ "missing": [],
  "coverage": {
   "AAPL": "2016-01-04",
+  "GOOG": "2016-01-04",
   "NVDA": "2016-01-04",
   "MSFT": "2016-01-04",
   "AMZN": "2016-01-04",
