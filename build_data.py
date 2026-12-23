@@ -8,8 +8,8 @@ Downloads Adj Close (dividends/splits reflected) + FX via yfinance, converts to 
 writes data/top50.json + data/meta.json. Stocks that left the Top 50 are kept (rank=None)
 so saved games on devices keep working.
 """
-import argparse, json, sys, re, urllib.request
-from datetime import datetime, timedelta
+import argparse, json, sys, re, math, urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import pandas as pd, yfinance as yf
@@ -77,6 +77,86 @@ end = (datetime.now(KST).date() + timedelta(days=1)).isoformat()
 raw = yf.download(tk + list(fxt.values()), start=a.start, end=end, auto_adjust=False, progress=False, threads=True)
 adj = raw["Adj Close"]
 fx = adj[list(fxt.values())].ffill()
+
+# ── 장 마감 확정가 보강 ─────────────────────────────────────────────
+# Yahoo가 일봉 Adj Close의 최신 날짜 칸을 몇 시간 동안 비워 두는 경우가 있어,
+# 그런 종목만 v8 chart meta의 regularMarketPrice(정규장 가격)로 빈칸을 채운다.
+# 안전장치: 정규장 개장 중이면 채택 안 함 / 마감 확정가로 볼 수 있을 때만 채택 /
+#           거래일이 기존 마지막 유효일보다 뒤이고 미래가 아닐 때만 / 통화 일치 / 이상치 제외.
+# adj는 현지 통화 기준(아래 루프에서 USD 환산)이므로 환산 전 단계에서 채운다.
+def _chart_json(t):
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=5d&interval=1d"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    return json.load(urllib.request.urlopen(req, timeout=8))["chart"]["result"][0]
+
+def fill_missing_close(t, adj):
+    try:
+        raw_s = adj[t].dropna()
+        if raw_s.empty: return
+        last_valid = raw_s.index[-1]
+        latest = adj.index[adj[tk].notna().any(axis=1)][-1]
+        if not (last_valid < latest): return          # 이미 최신 날짜까지 있음 → 조회 안 함
+        j = _chart_json(t); m = j["meta"]
+        now = datetime.now(timezone.utc).timestamp()
+        reg = (m.get("currentTradingPeriod") or {}).get("regular") or {}
+        rs, re_ = reg.get("start"), reg.get("end")
+        rmt, px = m.get("regularMarketTime"), m.get("regularMarketPrice")
+        if rs is None or re_ is None or rmt is None or px is None: return
+        tz = ZoneInfo(m["exchangeTimezoneName"])
+        rmt_local = datetime.fromtimestamp(rmt, tz)
+        # 1) 장중 가격 차단
+        if rs <= now < re_:
+            print(f"fill skip {t}: 정규장 개장 중"); return
+        # 2) 마감 확정가인지 확인
+        if now >= re_:
+            # 현재 거래일 세션이 끝난 뒤: 그 세션 마감 무렵 이후의 가격이어야 함
+            if not (rmt >= re_ - 300):
+                print(f"fill skip {t}: 마감 확정가 아님 (rmt={rmt_local})"); return
+        else:
+            # 현재 거래일 개장 전(다음 세션으로 넘어간 상태): 가격 시각이 이전 세션의 것이어야 하고,
+            # 그 거래일의 정규장 마감 이후 가격이어야 함 (일봉 타임스탬프 = 그날 정규장 시작)
+            if not (rmt < rs):
+                print(f"fill skip {t}: 이전 세션 가격 아님"); return
+            opens = {}
+            for ts in j.get("timestamp") or []:
+                d0 = datetime.fromtimestamp(ts, tz)
+                opens[d0.date()] = d0
+            op = opens.get(rmt_local.date())
+            if op is None:
+                print(f"fill skip {t}: 거래일 세션 시작 확인 불가"); return
+            sess_len = re_ - rs
+            if sess_len <= 0 or not (rmt >= op.timestamp() + sess_len - 300):
+                print(f"fill skip {t}: 그날 정규장 마감 전 가격 (rmt={rmt_local})"); return
+        # 3) 날짜 검증 (역행·미래 방지)
+        trade_date = rmt_local.date()
+        if not (trade_date > last_valid.date()):
+            return
+        if trade_date > datetime.now(tz).date() or rmt > now + 300:
+            print(f"fill skip {t}: 미래 날짜 {trade_date}"); return
+        if trade_date.weekday() >= 5: return
+        # 4) 통화·값 검증
+        if m.get("currency") and m.get("currency") != ccy[t]:
+            print(f"fill skip {t}: 통화 불일치 {m.get('currency')} != {ccy[t]}"); return
+        px = float(px)
+        if not math.isfinite(px) or px <= 0: return
+        prev = float(raw_s.iloc[-1])
+        if prev > 0 and not (0.5 <= px / prev <= 2.0):
+            print(f"fill skip {t}: 이상치 {prev} → {px}"); return
+        key = pd.Timestamp(trade_date).as_unit(adj.index.unit) if hasattr(adj.index, "unit") else pd.Timestamp(trade_date)
+        if key in adj.index and pd.notna(adj.at[key, t]): return
+        adj.loc[key, t] = px
+        filled.append((t, trade_date.isoformat(), px))
+        print(f"fill {t}: {trade_date} {px} ({ccy[t]}, 마감 확정가 보강)")
+    except Exception as e:
+        print(f"fill error {t}: {e}", file=sys.stderr)
+
+filled = []
+adj = adj.copy()
+for t in tk:
+    if t in adj.columns: fill_missing_close(t, adj)
+adj = adj.sort_index()
+if filled: print("마감 확정가 보강:", len(filled), "종목")
+# ────────────────────────────────────────────────────────────────
 dates = adj.index[adj[tk].notna().any(axis=1)]
 dates = dates[dates.dayofweek < 5] if False else dates
 fx = fx.reindex(dates).ffill().bfill()
