@@ -84,10 +84,18 @@ fx = adj[list(fxt.values())].ffill()
 # 안전장치: 정규장 개장 중이면 채택 안 함 / 마감 확정가로 볼 수 있을 때만 채택 /
 #           거래일이 기존 마지막 유효일보다 뒤이고 미래가 아닐 때만 / 통화 일치 / 이상치 제외.
 # adj는 현지 통화 기준(아래 루프에서 USD 환산)이므로 환산 전 단계에서 채운다.
+_chart_cache = {}   # 종목별 v8 chart 응답 캐시 (보강·장중 제외가 같은 응답을 공유, 중복 조회 방지)
 def _chart_json(t):
-    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=5d&interval=1d"
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    return json.load(urllib.request.urlopen(req, timeout=8))["chart"]["result"][0]
+    if t not in _chart_cache:
+        try:
+            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=5d&interval=1d"
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            _chart_cache[t] = json.load(urllib.request.urlopen(req, timeout=8))["chart"]["result"][0]
+        except Exception as e:
+            _chart_cache[t] = e
+    v = _chart_cache[t]
+    if isinstance(v, Exception): raise v
+    return v
 
 def fill_missing_close(t, adj):
     try:
@@ -150,8 +158,41 @@ def fill_missing_close(t, adj):
     except Exception as e:
         print(f"fill error {t}: {e}", file=sys.stderr)
 
-filled = []
+# ── 개장 중인 거래소의 당일 장중 일봉 제외 ─────────────────────────
+# yfinance 일봉은 정규장이 열려 있는 동안 그날의 장중 가격을 일봉처럼 돌려준다.
+# 현재 시각이 해당 거래소 정규장 시간(regular.start <= now < regular.end)이면
+# 그 거래소 현지 날짜의 당일 일봉을 비워(NaN) 직전 마감일 종가만 남긴다.
+# 이미 마감된 거래소(now >= regular.end)나 개장 전(now < regular.start)의 값은 그대로 둔다.
+# 세션 정보를 못 받으면(네트워크 오류 등) 그 종목은 건드리지 않고 계속 진행한다.
+def drop_intraday_today(t, adj):
+    try:
+        if adj[t].dropna().empty: return
+        m = _chart_json(t)["meta"]
+        reg = (m.get("currentTradingPeriod") or {}).get("regular") or {}
+        rs, re_ = reg.get("start"), reg.get("end")
+        if rs is None or re_ is None or not m.get("exchangeTimezoneName"): return
+        now = datetime.now(timezone.utc).timestamp()
+        if not (rs <= now < re_): return          # 개장 중이 아니면 유지
+        tz = ZoneInfo(m["exchangeTimezoneName"])
+        today = datetime.now(tz).date()
+        sess_day = datetime.fromtimestamp(rs, tz).date()
+        if sess_day != today: return               # 세션 정보가 오늘 것이 아니면 판단 보류
+        for key in adj.index[adj.index.normalize() >= pd.Timestamp(today)]:
+            if pd.notna(adj.at[key, t]):
+                print(f"intraday drop {t}: {key.date()} {adj.at[key, t]} (정규장 개장 중 → 장중 일봉 제외)")
+                dropped.append((t, key.date().isoformat()))
+                adj.at[key, t] = float("nan")
+    except Exception as e:
+        print(f"intraday check error {t}: {e}", file=sys.stderr)
+
+dropped = []
 adj = adj.copy()
+for t in tk:
+    if t in adj.columns: drop_intraday_today(t, adj)
+if dropped: print("장중 일봉 제외:", len(dropped), "종목")
+# ────────────────────────────────────────────────────────────────
+
+filled = []
 for t in tk:
     if t in adj.columns: fill_missing_close(t, adj)
 adj = adj.sort_index()
