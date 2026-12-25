@@ -1,8 +1,8 @@
 {
- "built_at_kst": "2026-12-25 14:54 KST",
+ "built_at_kst": "2026-12-25 20:07 KST",
  "top50_source": "companiesmarketcap",
  "first_date": "2016-01-04",
- "last_date": "2026-12-24",
+ "last_date": "2026-12-25",
  "n_stocks": 52,
  "n_top50": 50,
  "missing": [],
