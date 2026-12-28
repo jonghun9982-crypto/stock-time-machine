@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="주식 타임머신">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=6">
 <script>/* 저장된 테마를 화면을 그리기 전에 적용 (시작 로그인 화면도 같은 테마로 보이게).
    v4: 기존 사용자도 다른 앱처럼 시작 로그인 화면을 한 번 보게 해요 → 예전에 기록이 있다고 미리 켜 둔 'skip' 표시를 한 번만 지워요.
    이미 Google로 로그인한 기기(cloud.on)는 그대로 두고, 이번에 본 뒤 「로그인 없이 쓰기」를 누르면 다시 뜨지 않아요. */
@@ -26,7 +26,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand">주식 타임머신</div>
+  <div class="brand-wrap"><button class="ham" id="menuBtn" type="button" aria-label="설정 메뉴 열기" aria-controls="stmDrawer" aria-expanded="false" data-gc="menu-open">☰</button><div class="brand">주식 타임머신</div></div>
   <div class="top-right">
     <div class="seg" id="curSeg" role="group" aria-label="통화">
       <button data-cur="KRW" data-gc="cur-krw">₩</button><button data-cur="USD" data-gc="cur-usd">$</button>
@@ -37,16 +37,29 @@
 
 <main id="view"></main>
 
-<section class="acct-view" id="acctView" hidden>
-  <h1 class="acct-h">계정 · 설정</h1>
-  <div class="set-cloud" id="cloudMount" data-gc="cloud-panel"></div>
-  <div class="acct-card acct-row"><button class="txt sub" id="toLoginBtn" data-gc="to-login">로그인 화면 다시 보기</button></div>
-  <section class="acct-card">
-    <h4>분석</h4>
-    <label class="set-switch"><input type="checkbox" id="gaOpt"><span><b>내 기기 분석 제외</b><small>켜 두면 이 기기의 사용 기록은 통계에서 빠져요</small></span></label>
-    <p class="label small">앱 개선을 위해 Google Analytics로 화면 방문과 버튼 사용 횟수만 세요. 이때 쿠키를 써요. 모의투자 내역은 보내지 않고, 광고에도 쓰지 않아요.</p>
-  </section>
-</section>
+<!-- v5: 계정·백업·데이터 관리는 왼쪽 위 ☰ 설정 서랍(stm-gate.js)에 있어요 -->
+<div class="dw-bg" id="dwBg" hidden></div>
+<aside class="drawer" id="stmDrawer" hidden aria-label="설정" aria-modal="true" role="dialog">
+  <div class="dw-head"><b>설정</b><button type="button" class="dw-x" id="dwClose" aria-label="설정 닫기">✕</button></div>
+  <div class="dw-body">
+    <div class="dw-label">계정</div>
+    <section class="dw-card" id="dwAcct"></section>
+    <div class="dw-label">동기화 상태</div>
+    <section class="dw-card" id="dwSync"></section>
+    <div class="set-cloud" id="cloudMount" data-gc="cloud-panel" hidden></div>
+    <div class="dw-label">데이터 관리</div>
+    <section class="dw-card" id="dwData">
+      <div class="dw-row"><span><b>전체 삭제</b><small>계정의 포트폴리오를 모두 지워요<br>두 번 확인한 뒤 지워져요</small></span><button type="button" class="txt danger" id="allDel" data-gc="data-delete-all">전체 삭제</button></div>
+      <p class="label small" id="dwDataNote"></p>
+    </section>
+    <div class="dw-label">분석</div>
+    <section class="dw-card">
+      <label class="set-switch"><input type="checkbox" id="gaOpt"><span><b>내 기기 분석 제외</b><small>켜 두면 이 기기의 사용 기록은 통계에서 빠져요</small></span></label>
+      <p class="label small">앱 개선을 위해 Google Analytics로 화면 방문과 버튼 사용 횟수만 세요. 이때 쿠키를 써요. 모의투자 내역은 보내지 않고, 광고에도 쓰지 않아요.</p>
+    </section>
+    <div class="dw-row dw-login-again"><button class="txt sub" id="toLoginBtn" data-gc="to-login">로그인 화면 다시 보기</button></div>
+  </div>
+</aside>
 <footer class="note">게임용 모의투자이며 투자 조언이 아니에요 · <span id="asof"></span></footer>
 
 <nav class="tabs">
@@ -54,11 +67,11 @@
   <button data-tab="pf" data-gc="tab-pf">내 포트폴리오</button>
   <button data-tab="today" data-gc="tab-today">매일 업데이트</button>
   <button data-tab="rank" data-gc="tab-rank">랭킹</button>
-  <button data-tab="acct" data-gc="tab-account">계정</button>
 </nav>
 <script src="ga.js"></script>
-<script src="app.js?v=2"></script>
-<script src="cloudsync.js?v=3"></script>
-<script src="stm-cloud.js?v=2"></script>
+<script src="app.js?v=6"></script>
+<script src="cloudsync.js?v=6"></script>
+<script src="stm-cloud.js?v=6"></script>
+<script src="stm-gate.js?v=2"></script>
 </body>
 </html>

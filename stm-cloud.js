@@ -4,7 +4,7 @@
      · 'pf:<포트폴리오 id>'  = 포트폴리오 하나 {id, title, u, games[]}  ← 포트폴리오마다 문서 하나
      · 'dels'                = 지운 포트폴리오·기록 id 목록 (다른 기기의 옛 기록이 되살아나지 않게)
    이 기기에만: 화면 설정(통화·테마·예산·선택한 포트폴리오·탭), 분석 제외 설정
-   로그인하지 않으면 지금처럼 이 기기에만 저장. 로그인·클라우드가 실패해도 앱은 그대로 작동해요. */
+   v5-c: 기록은 로그인한 계정의 클라우드에만 저장하고, 로그인하지 않으면 저장하지 않아요. */
 (function(){'use strict';
 if(!window.CloudSync||!window.STApp)return;
 var DELS='dels', PFK='pf:';
@@ -35,9 +35,14 @@ addEventListener('pointerup',function(){down=false;lastTouch=Date.now()},true);
 addEventListener('pointercancel',function(){down=false},true);
 function typing(){var a=document.activeElement;return !!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!(a.closest&&a.closest('.cs')))}
 addEventListener('stm-saved',function(){try{CloudSync.changed()}catch(e){}});
-CloudSync.init({app:'stockTimeMachine',title:'주식 타임머신',
+CloudSync.init({loginToRecord:true,cloudOnly:true,
+ canSync:function(){var g=window.STMGate,a=window.CloudSync&&CloudSync.authState?CloudSync.authState():null;return !!(g&&g.mode()==='user'&&g.loadedUid&&a&&a.user&&a.uid&&g.loadedUid()===a.uid)},
+ beforeLogin:function(u){return window.STMGate&&STMGate._beforeLogin?STMGate._beforeLogin(u):null},
+ onSignedOut:function(){if(window.STMGate&&STMGate._onSignedOut)STMGate._onSignedOut()},
+ wipeLocal:function(){if(window.STMGate&&STMGate._wipeLocal)STMGate._wipeLocal()},
+ app:'stockTimeMachine',title:'주식 타임머신',
  what:'포트폴리오 기록',   // 공용 문구가 '…이'를 붙여서 받침 있는 말로
- note:'포트폴리오(제목·투자 기록)가 맞춰져요. 화면 설정(통화·테마 등)은 이 기기에만 있어요.',
+ note:'포트폴리오(제목·투자 기록)는 로그인한 Google 계정에만 저장돼요.',
  theme:{bg:'var(--card2)',fg:'var(--text)',sub:'var(--sub)',line:'var(--line)',accent:'var(--accent)',acfg:'#fff'},
  start:{title:'주식 타임머신',icon:'icons/icon-192.png',
   lead:'과거로 돌아가 투자했다면 <b>지금 얼마일지</b> 알아봐요.',

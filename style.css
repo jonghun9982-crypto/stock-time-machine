@@ -156,3 +156,72 @@ h2{font-size:22px;font-weight:800;letter-spacing:-.4px;margin:10px 4px 4px}
 
 /* 동기화 상태 한 줄(로그인했을 때만 보임)이 맨 아래 작은 글씨를 가리지 않게 아래 여백을 늘려요 */
 body:has(#csLine:not([hidden])){padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+
+/* ===== v5: ☰ 설정 서랍 · 둘러보기 안내 · 로그인 안내 창 ===== */
+.brand-wrap{display:flex;align-items:center;gap:6px;min-width:0}
+.ham{font-size:22px;line-height:1;padding:6px 8px 6px 0;color:var(--text);min-width:36px;min-height:36px;text-align:left}
+.dw-bg{position:fixed;inset:0;background:rgba(4,8,14,.55);z-index:70;opacity:0;transition:opacity .2s}
+.dw-bg.in{opacity:1}
+.dw-bg[hidden],.drawer[hidden]{display:none}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(86vw,340px);z-index:71;background:var(--bg);border-right:1px solid var(--line);
+  transform:translateX(-102%);transition:transform .22s ease;display:flex;flex-direction:column;box-shadow:8px 0 28px rgba(0,0,0,.28)}
+.drawer.in{transform:none}
+.dw-head{display:flex;justify-content:space-between;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 18px 10px;border-bottom:1px solid var(--line)}
+.dw-head b{font-size:19px;font-weight:800;letter-spacing:-.3px}
+.dw-x{font-size:18px;color:var(--sub);min-width:40px;min-height:40px}
+.dw-body{overflow:auto;padding:6px 14px calc(24px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.dw-label{font-size:12px;font-weight:700;color:var(--sub);margin:16px 6px 6px;letter-spacing:.02em}
+.dw-card{background:var(--card);border-radius:14px;padding:12px 14px}
+.dw-cloud{padding:0;background:none}
+.dw-cloud .cs{margin:0;background:var(--card)}
+.dw-prof{display:flex;align-items:center;gap:10px}
+.dw-prof b{display:block;font-size:15px}
+.dw-prof small{display:block;font-size:12px;color:var(--sub);word-break:break-all}
+.dw-av{width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.dw-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.dw-row:last-of-type{border-bottom:0}
+.dw-row b{display:block;font-size:15px;font-weight:600}
+.dw-row small{display:block;font-size:12px;color:var(--sub);margin-top:2px}
+.dw-row .txt{white-space:nowrap;min-height:40px}
+.txt.danger{color:var(--up)}
+.dw-login-again{border:0;justify-content:flex-start;padding:14px 4px 0}
+.dw-lg-t b{display:block;font-size:14px}
+.dw-lg-t small{display:block;font-size:12px;color:var(--sub);margin-top:3px;line-height:1.45}
+.dw-lg-row{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:10px}
+.dw-lg-row small{color:var(--sub);white-space:nowrap}
+.dw-lg-btns{display:flex;gap:14px;margin-top:2px}
+
+.stm-bar{display:flex;align-items:center;gap:8px;margin:0 16px 6px;padding:9px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.stm-bt{flex:1;min-width:0}
+.stm-bt b{display:block;font-size:13.5px;font-weight:700}
+.stm-bt small{display:block;font-size:11.5px;color:var(--sub);margin-top:1px}
+.stm-bar .txt{white-space:nowrap;font-size:13px;min-height:36px}
+.stm-login{padding-left:8px;border-left:1px solid var(--line)}
+
+.stm-dlg-bg{position:fixed;inset:0;z-index:10001;background:rgba(4,8,14,.6);display:flex;align-items:center;justify-content:center;padding:22px}
+.stm-dlg-bg[hidden]{display:none}
+.stm-dlg{width:100%;max-width:330px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:24px 20px 18px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.stm-dlg-ic{font-size:30px;line-height:1}
+.stm-dlg h2{font-size:19px;font-weight:800;line-height:1.4;margin:10px 0 8px;letter-spacing:-.3px;word-break:keep-all}
+.stm-dlg p{font-size:13.5px;line-height:1.55;color:var(--sub);word-break:keep-all}
+.stm-dlg-btns{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.stm-g{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:999px;border:1px solid #dadce0;background:#fff;color:#1f1f1f;font-weight:700;font-size:15px}
+.stm-pri{min-height:48px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;font-size:15px}
+.stm-sec{min-height:48px;border-radius:12px;border:1px solid var(--line);color:var(--text);font-weight:600;font-size:15px}
+.stm-later{min-height:42px;color:var(--sub);font-weight:600;font-size:14px}
+
+/* ===== v5-b: 서랍 계정 정보 한 번만 · 데이터 관리(전체 삭제만) ===== */
+.drawer .cs .cs-prof{display:none}
+.drawer .dw-cloud .cs>summary{cursor:default}
+#dwData .dw-row:last-of-type{border-bottom:0}
+#dwDataNote:empty{display:none}
+.dw-lg-row{flex-wrap:wrap}
+.dw-lg-row>span{flex:1 1 auto;min-width:0}
+.drawer .cs .cs-g{display:none}
+.stm-bar.warn{border-color:rgba(224,160,48,.55)}
+.stm-bar.warn .stm-bt b{color:#E0A030}
+.dw-syncrow{align-items:center}
+.dw-syncbtns{display:flex;gap:10px;flex:none}
+.dw-st.wait{color:#E0A030}
+.dw-st.warn{color:#E0A030}
+#cloudMount[hidden]{display:none}

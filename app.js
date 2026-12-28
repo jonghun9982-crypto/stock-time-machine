@@ -11,44 +11,25 @@ const DEF_YEARS = 3; // 처음 채워 두는 날짜: 3년 전 (직접 바꿀 수
 let rankPeriod = '1Y';
 
 function load(){
-  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.games) { LEGACY = Array.isArray(v.games) ? v.games : []; const {games, ...rest} = v; return rest; } } catch(e){}
+  // v5-c: 화면 설정만 읽어요. 예전에 기기에 저장된 기록(games)은 읽지도 쓰지도 않아요.
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v==='object') { const {games, ...rest} = v; return {...{ v:1, cur:'KRW', theme:'dark', budget:{KRW:10000000, USD:10000}, cg:null, tab:'tm' }, ...rest}; } } catch(e){}
   return { v:1, cur:'KRW', theme:'dark', budget:{KRW:10000000, USD:10000}, cg:null, tab:'tm' };
 }
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
 function serPF(j){ // 저장·클라우드용: 데이터에 없는 종목이 든 기록(hid)도 그대로 함께 보관
   return { v:1, cp:j.cp, pfs:j.pfs.map(p=>({ id:p.id, title:p.title, u:p.u||0, games:[...p.games, ...(p.hid||[])] })), dels:j.dels||[] };
 }
-function loadPF(){
-  let j = null; try { j = JSON.parse(localStorage.getItem(PKEY)); } catch(e){}
-  if (j && Array.isArray(j.pfs) && j.pfs.length){
-    j.pfs.forEach(p=>{ p.games = Array.isArray(p.games) ? p.games : []; p.hid = []; p.title = p.title || DEF_TITLE; });
-    j.dels = Array.isArray(j.dels) ? j.dels : [];
-    // 옛 버전 화면이 stocktm.v1 에만 새로 남긴 기록이 있으면 첫 포트폴리오로 가져와요 (지운 기록은 제외)
-    const known = new Set(j.dels); j.pfs.forEach(p=>p.games.forEach(g=>known.add(g.id)));
-    const extra = LEGACY.filter(g=>g && g.id && !known.has(g.id)); if (extra.length) j.pfs[0].games.unshift(...extra);
-    // 지운 기록 id가 아직 포트폴리오 안에 남아 있으면 빼요 (클라우드에서 다른 기기의 지움이 전해졌을 때)
-    const dead = new Set(j.dels);
-    j.pfs = j.pfs.filter(p=>!dead.has(p.id)); if (!j.pfs.length) j.pfs = [{ id:'p-main', title:DEF_TITLE, games:[], hid:[] }];
-    j.pfs.forEach(p=>{ p.games = p.games.filter(g=>!dead.has(g.id)); });
-    if (!j.pfs.some(p=>p.id===j.cp)) j.cp = j.pfs[0].id;
-    return j;
-  }
-  // 첫 실행: 옛 기록 → 첫 포트폴리오. stocktm.v1 은 지우지 않아요.
-  j = { v:1, cp:'p-main', pfs:[{ id:'p-main', title:DEF_TITLE, games:LEGACY.slice(), hid:[] }], dels:[] };
-  try { localStorage.setItem(PKEY, JSON.stringify(serPF(j))); } catch(e){}
-  return j;
+function loadPF(){ // v5-c: 기록은 로그인한 계정의 클라우드에서만 불러와요. 기기 기록은 쓰지 않아요.
+  return { v:1, cp:'p-main', pfs:[{ id:'p-main', title:DEF_TITLE, games:[], hid:[] }], dels:[] };
 }
 let PF = loadPF();
 const curPf = () => PF.pfs.find(p=>p.id===PF.cp) || PF.pfs[0];
 const games = () => curPf().games;
 function save(local){
-  const ser = serPF(PF);
-  try {
-    localStorage.setItem(KEY, JSON.stringify({...st, games: ser.pfs.flatMap(p=>p.games)}));
-    localStorage.setItem(PKEY, JSON.stringify(ser));
-  } catch(e){}
-  // 클라우드 백업 연결(stm-cloud.js)에 알려 줌 — 저장 방식은 그대로
-  if (!local){ try { dispatchEvent(new Event('stm-saved')); } catch(e){} }
+  // v5-c: 화면 설정(통화·테마·예산·탭)만 기기에 저장해요. 기록은 메모리에만 두고 계정(클라우드)에 저장해요.
+  try { const prev = JSON.parse(localStorage.getItem(KEY) || 'null'); const o = {...st}; if (prev && 'games' in prev) o.games = prev.games; localStorage.setItem(KEY, JSON.stringify(o)); } catch(e){}
+  // 클라우드 연결(stm-cloud.js)에 알려 줌 — 로그인했고 계정 기록을 불러온 뒤에만 올라가요
+  if (!local && window.STMGate && STMGate.mode()==='user'){ try { dispatchEvent(new Event('stm-saved')); } catch(e){} }
 }
 
 /* ---------- 데이터 도우미 ---------- */
@@ -348,7 +329,7 @@ function render(){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===st.tab));
   const V={tm:[vTM,bindTM], pf:[vPF,bindPF], today:[vToday,()=>{}], rank:[vRank,()=>document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{rankPeriod=b.dataset.p; render();})]}[st.tab];
   // v4: 「계정」 탭 — 클라우드 백업 패널·로그인 화면 다시 보기·분석 설정을 보여 줘요
-  const acct=st.tab==='acct', AV=$('#acctView');
+  const acct=false, AV=$('#acctView');   // v5: 「계정」 탭은 왼쪽 위 ☰ 설정 서랍으로 옮겼어요
   if(AV)AV.hidden=!acct; $('#view').hidden=acct;
   if(acct){ $('#view').innerHTML=''; const cs=document.getElementById('cloudSync'); if(cs&&!cs.open)cs.open=true; return; }
   if(!V){ st.tab='tm'; return render(); }
@@ -364,6 +345,8 @@ function applyHidden(){ PF.pfs.forEach(p=>{ const all=[...p.games, ...(p.hid||[]
   p.games = all.filter(g=>g.picks && g.picks.every(x=>BY[x.t])); p.hid = all.filter(g=>!(g.picks && g.picks.every(x=>BY[x.t]))); }); }
 /* 클라우드(stm-cloud.js)와 주고받는 창구 */
 window.STApp = {
+  blank: () => { PF = { v:1, cp:'p-main', pfs:[{ id:'p-main', title:DEF_TITLE, games:[], hid:[] }], dels:[] }; st.cg=null; sellEdit=null; if (D) render(); },
+  reload: () => { st = load(); PF = loadPF(); st.cg=null; sellEdit=null; if (D) { applyHidden(); render(); } },
   get: () => serPF(PF),
   set: (j) => {
     const editingTitle = document.activeElement && document.activeElement.id === 'pfTitle';
