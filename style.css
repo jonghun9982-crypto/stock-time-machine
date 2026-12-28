@@ -225,3 +225,74 @@ body:has(#csLine:not([hidden])){padding-bottom:calc(112px + env(safe-area-inset-
 .dw-st.wait{color:#E0A030}
 .dw-st.warn{color:#E0A030}
 #cloudMount[hidden]{display:none}
+
+/* ===== v7: 태블릿 · 데스크톱 화면 (폰 화면은 그대로) ===== */
+/* --- 태블릿 세로 이상 (700px~): 넓은 폭을 쓰고, 목록은 두 줄로 나눠 보여 줘요 --- */
+@media (min-width:700px){
+  body{max-width:1180px;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  body:has(#csLine:not([hidden])){padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  .top{padding-left:32px;padding-right:32px}
+  .brand{font-size:21px}
+  main{padding:6px 28px 8px}
+  #stmBar{margin-left:28px;margin-right:28px}
+  h2{font-size:26px}
+  .lead{font-size:15px;word-break:keep-all}
+  .tabs{max-width:none;padding-left:max(4px, calc(50% - 560px));padding-right:max(4px, calc(50% - 560px))}
+  .tabs button{font-size:14.5px;padding:14px 0}
+  .note{font-size:12px}
+  .chart{height:300px}
+  .big-val{font-size:36px}
+  .drawer{width:380px}
+  .cs-start .ss-box{max-width:420px}
+  .cs-start .ss-ic{width:104px;height:104px;border-radius:26px}
+  .cs-start h1{font-size:32px}
+  .stm-dlg{max-width:400px}
+
+  /* 타임머신: 왼쪽 1~3단계·저장, 오른쪽 4단계 종목 고르기 */
+  #view:has(> #go){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:20px;align-items:start}
+  #view:has(> #go) > *{grid-column:1;min-width:0}
+  #view:has(> #go) > h2, #view:has(> #go) > .lead{grid-column:1 / -1}
+  #view:has(> #go) > .card:has(#q){grid-column:2;grid-row:3 / span 6}
+
+  /* 내 포트폴리오: 결과·차트는 넓게, 아래는 왼쪽 수익 분해·기록 정보 / 오른쪽 종목별 수익률 */
+  #view:has(> .h2row #pfAdd){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;align-items:start}
+  #view:has(> .h2row #pfAdd) > *{grid-column:1 / -1;min-width:0}
+  #view:has(> .h2row #pfAdd) > .card:has(> h3 + .row){grid-column:2;grid-row:5 / span 3}
+  #view:has(> .h2row #pfAdd) > .card:has(.kv):not(:has(> h3 + .row)){grid-column:1}
+
+  /* 매일 업데이트 · 랭킹: 제목·요약·내 포트폴리오 하루 변화·내 게임 순위는 왼쪽, 긴 목록(맨 끝 카드)만 오른쪽 */
+  #view:has(> .chips [data-p]), #view:has(> h2):not(:has(> #go)):not(:has(> .h2row #pfAdd)){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:20px;align-items:start}
+  #view:has(> .chips [data-p]) > *, #view:has(> h2):not(:has(> #go)):not(:has(> .h2row #pfAdd)) > *{grid-column:1;min-width:0}
+  #view:has(> .chips [data-p]) > .card:has(> h3 + .row):last-child, #view:has(> h2):not(:has(> #go)):not(:has(> .h2row #pfAdd)) > .card:has(> h3 + .row):last-child{grid-column:2;grid-row:1 / span 8}
+  /* 랭킹 기간 버튼: 왼쪽 칸에서도 5개가 한 줄에 */
+  #view > .chips:has(> [data-p]){flex-wrap:nowrap;gap:4px}
+  #view > .chips:has(> [data-p]) > .chip{padding-left:10px;padding-right:10px}
+  #view .card:has(> h3 + .row) > .row{break-inside:avoid}
+}
+
+/* --- 목록을 두 줄로: 오른쪽 목록 칸이 충분히 넓을 때 (태블릿 가로 · 데스크톱), 또는 목록이 화면 폭을 다 쓰는 태블릿 세로 --- */
+@media (min-width:1024px){
+  /* 포트폴리오의 종목별 수익률은 이미 오른쪽 칸이라 두 줄로 나누지 않아요 */
+  #view:not(:has(> .h2row #pfAdd)) .card:has(> h3 + .row):last-child{columns:2;column-gap:36px;column-rule:1px solid var(--line)}
+  #view:not(:has(> .h2row #pfAdd)) .card:has(> h3 + .row):last-child > h3, #view:not(:has(> .h2row #pfAdd)) .card:has(> h3 + .row):last-child > .label{column-span:all}
+  #view:not(:has(> .h2row #pfAdd)) .card:has(> h3 + .row):last-child > .row{break-inside:avoid}
+}
+
+/* --- 데스크톱 (1280px~): 아래 탭 대신 왼쪽 메뉴 --- */
+@media (min-width:1280px){
+  :root{--side:232px}
+  body{max-width:1440px;padding-left:var(--side);padding-bottom:24px}
+  body:has(#csLine:not([hidden])){padding-bottom:40px}
+  .tabs{left:max(0px, calc(50vw - 720px));transform:none;top:0;bottom:0;width:var(--side);max-width:none;
+    flex-direction:column;justify-content:flex-start;gap:4px;border-top:0;border-right:1px solid var(--line);
+    background:var(--bg);padding:92px 14px 20px}
+  .tabs button{flex:none;text-align:left;padding:13px 16px;border-radius:12px;font-size:15.5px}
+  .tabs button.on{background:var(--card);color:var(--text)}
+  .tabs button:hover{color:var(--text)}
+  .top{padding-left:32px}
+  main{padding-left:32px;padding-right:36px}
+  #stmBar{margin-left:32px;margin-right:36px}
+  .chart{height:340px}
+  .cs-line{left:calc(max(0px, 50vw - 720px) + var(--side))}
+  .drawer{width:400px}
+}
