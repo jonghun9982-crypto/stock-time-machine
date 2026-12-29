@@ -1,13 +1,11 @@
 {
- "built_at_kst": "2026-12-29 16:00 KST",
+ "built_at_kst": "2026-12-29 20:42 KST",
  "top50_source": "companiesmarketcap",
  "first_date": "2016-01-04",
  "last_date": "2026-12-29",
- "n_stocks": 51,
- "n_top50": 49,
- "missing": [
-  "PLTR"
- ],
+ "n_stocks": 52,
+ "n_top50": 50,
+ "missing": [],
  "coverage": {
   "AAPL": "2016-01-04",
   "GOOG": "2016-01-04",
@@ -36,6 +34,7 @@
   "ASML": "2016-01-04",
   "CSCO": "2016-01-04",
   "ABBV": "2016-01-04",
+  "PLTR": "2020-09-30",
   "COST": "2016-01-04",
   "601939.SS": "2016-01-04",
   "CVX": "2016-01-04",
