@@ -65,3 +65,29 @@
   .pm-rm{min-height:44px}
   .pm-err{color:var(--up);font-size:13px;margin-top:10px}
 }
+
+/* ===== 모바일(<700px) 포트폴리오 선택 줄 · 선택 시트 · 동기화 줄 ===== */
+@media (max-width:699px){
+  .pp-bar{margin:0 0 10px}
+  .pp-selrow{display:flex;align-items:center;gap:8px;min-width:0;padding:0 2px}
+  .pp-sel{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto;font-size:20px;font-weight:800;letter-spacing:-.3px;padding:6px 0;text-align:left}
+  .pp-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pp-caret{color:var(--accent);font-size:15px;flex:none}
+  .pp-count{color:var(--sub);font-size:12px;white-space:nowrap;flex:none}
+  .pp-renamebtn{margin-left:auto;color:var(--sub);font-size:13px;white-space:nowrap;flex:none;padding:8px 2px}
+  .pp-rename{margin-top:0}
+  .pp-sync{font-size:12px;color:var(--sub);padding:2px 4px 0;min-height:18px}
+  .pp-sync.wait,.pp-sync.warn{color:#c98a1b}
+  body.pp-sync-inline #csLine{display:none !important}
+  footer.note + *, .pp-sync + footer.note{margin-top:0}
+  #ppSync:not(.pp-bar #ppSync){text-align:center}
+  .pp-sheet{max-height:86vh}
+  .pp-sheet .pm-search{margin:8px 0 4px;font-size:15px}
+  .pp-list{padding-top:2px}
+  .pp-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line);min-height:58px}
+  .pp-row:last-child{border-bottom:0}
+  .pp-check{width:20px;flex:none;color:var(--accent);font-weight:800;text-align:center}
+  .pp-row.on .pm-main b{color:var(--accent)}
+  .pp-foot{flex:none;text-align:right;padding-top:6px;border-top:1px solid var(--line)}
+  .pp-foot .txt{font-size:15px;padding:10px 4px}
+}

@@ -6,7 +6,8 @@
 const mq = matchMedia('(max-width:699px)');
 const active = () => mq.matches && st.tab === 'pf';
 
-let ui = { q:'', sort:'new', filter:'all', sheet:null, edit:null, del:null };
+let ui = { q:'', sort:'new', filter:'all', sheet:null, edit:null, del:null, pick:false, pq:'', psort:'recent', rename:false };
+const USED = {}; // 이 화면에서 포트폴리오를 고른 시각 (최근 사용순)
 
 const names = g => g.picks.map(p => BY[p.t] ? BY[p.t].ko : p.t);
 const nameText = g => { const n = names(g); return n.length > 2 ? n.slice(0,2).join(', ') + ' 외 ' + (n.length-2) : n.join(', '); };
@@ -63,8 +64,14 @@ function actionsHTML(id){
 }
 
 function headHTML(pf){
-  const bar = '<div class="pf-tabs"><div class="games pfs pm-pfs">' + PF.pfs.map(x=>'<button class="chip ' + (x.id===pf.id?'on':'') + '" data-pf="' + x.id + '" data-gc="pf-switch">' + esc(x.title) + '</button>').join('') +
-    '</div><div class="pf-titlebox"><input class="pf-title" id="pfTitle" maxlength="24" value="' + esc(pf.title) + '" aria-label="포트폴리오 제목 (눌러서 수정)" enterkeyhint="done"><span class="pf-pen">제목 수정</span></div></div>';
+  const title = ui.rename
+    ? '<div class="pf-titlebox pp-rename"><input class="pf-title" id="pfTitle" maxlength="24" value="' + esc(pf.title) + '" aria-label="포트폴리오 제목 수정" enterkeyhint="done"><span class="pf-pen">입력 후 완료</span></div>'
+    : '';
+  const bar = '<div class="pf-tabs pp-bar"><div class="pp-selrow">' +
+    '<button type="button" class="pp-sel" id="ppSel" aria-haspopup="dialog" aria-expanded="' + (ui.pick?'true':'false') + '"><span class="pp-name">' + esc(pf.title) + '</span><span class="pp-caret" aria-hidden="true">▾</span></button>' +
+    '<span class="pp-count num">포트폴리오 ' + PF.pfs.length + '개</span>' +
+    '<button type="button" class="txt pp-renamebtn" id="ppRename">제목 수정</button></div>' + title +
+    '<div class="pp-sync" id="ppSync" aria-live="polite"></div></div>';
   return '<div class="h2row"><h2>내 포트폴리오</h2><button class="txt nw" id="pfAdd" data-gc="pf-add">＋ 새 포트폴리오</button></div>' + bar;
 }
 const delPfHTML = () => PF.pfs.length>1 ? '<div style="text-align:right;margin:2px 0 8px"><button class="txt sub" id="delPf" data-gc="pf-delete">이 포트폴리오 삭제</button></div>' : '';
@@ -111,8 +118,36 @@ function view(){
   return head + top + tools + list + delPfHTML() + overlayHTML();
 }
 
+/* ---------- 포트폴리오 선택 시트 ---------- */
+function pfStats(p){
+  const G = p.games || [];
+  let cost=0, now=0; G.forEach(g=>{ const c=calc(g); cost+=c.costDisp; now+=c.nowDisp; });
+  return { n:G.length, now, r: cost ? (now/cost-1)*100 : null, used: Math.max(p.u||0, USED[p.id]||0) };
+}
+function pickerHTML(){
+  const cur = curPf();
+  let L = PF.pfs.map((p,i)=>({ p, i, s: pfStats(p) }));
+  const q = ui.pq.trim().toLowerCase();
+  if (q) L = L.filter(x => String(x.p.title||'').toLowerCase().includes(q));
+  const S = { recent:(a,b)=>b.s.used-a.s.used || a.i-b.i, name:(a,b)=>String(a.p.title).localeCompare(String(b.p.title),'ko',{numeric:true}),
+    ret:(a,b)=>(b.s.r==null?-Infinity:b.s.r)-(a.s.r==null?-Infinity:a.s.r), val:(a,b)=>b.s.now-a.s.now };
+  L.sort(S[ui.psort] || S.recent);
+  const so = [['recent','최근 사용순'],['name','이름순'],['ret','수익률순'],['val','평가금액순']];
+  return '<div class="pm-bg" data-pp-close></div><div class="pm-sheet pp-sheet" role="dialog" aria-modal="true" aria-label="포트폴리오 선택"><div class="pm-grip"></div>' +
+    '<div class="pm-shead"><h3>포트폴리오 선택 <span class="label num">' + PF.pfs.length + '개</span></h3><button type="button" class="txt sub" data-pp-close>닫기</button></div>' +
+    '<input class="search pm-search" id="ppSearch" type="search" placeholder="포트폴리오 이름으로 찾기" value="' + esc(ui.pq) + '" aria-label="포트폴리오 찾기">' +
+    '<div class="pm-chips" role="group" aria-label="정렬">' + so.map(([k,t])=>'<button type="button" class="chip ' + (ui.psort===k?'on':'') + '" data-pp-sort="' + k + '">' + t + '</button>').join('') + '</div>' +
+    '<div class="pm-sbody pp-list">' + (L.length ? L.map(x=>'<button type="button" class="pp-row' + (x.p.id===cur.id?' on':'') + '" data-pp-id="' + x.p.id + '">' +
+      '<span class="pp-check" aria-hidden="true">' + (x.p.id===cur.id?'✓':'') + '</span>' +
+      '<span class="pm-main"><b>' + esc(x.p.title) + '</b><small class="num">투자 기록 ' + x.s.n + '건</small></span>' +
+      '<span class="pm-rt num ' + (x.s.r==null?'flat':cls(x.s.r)) + '">' + (x.s.r==null?'–':pct(x.s.r)) + '<small class="num">' + (x.s.n?money(x.s.now):'–') + '</small></span>' +
+      '</button>').join('') : '<div class="empty">이름에 맞는 포트폴리오가 없어요.</div>') + '</div>' +
+    '<div class="pp-foot"><button type="button" class="txt" id="ppAdd" data-gc="pf-add">＋ 새 포트폴리오</button></div></div>';
+}
+
 /* ---------- 바텀시트 ---------- */
 function overlayHTML(){
+  if (ui.pick) return pickerHTML();
   const find = id => games().find(g=>g.id===id);
   if (ui.del){ const g = find(ui.del); if (!g) { ui.del=null; } else { const x = info(g);
     return '<div class="pm-bg" data-pm-close></div><div class="pm-sheet pm-confirm" role="dialog" aria-modal="true" aria-label="기록 삭제 확인"><div class="pm-grip"></div>' +
@@ -149,12 +184,14 @@ function editHTML(g){
 function lockScroll(on){ document.body.classList.toggle('pm-locked', !!on); }
 function rerender(keepScroll){
   const y = scrollY; render(); if (keepScroll) scrollTo(0, y);
-  lockScroll(!!(ui.sheet || ui.edit || ui.del));
+  lockScroll(!!(ui.sheet || ui.edit || ui.del || ui.pick));
 }
 
 function bind(){
   if (!active()) return;
   bindPfBar();
+  bindPicker();
+  placeSync();
   document.querySelectorAll('[data-pm-row]').forEach(b=>b.onclick=()=>{ const id=b.dataset.pmRow;
     ui.sheet = id; st.cg = id; rerender(true); });
   document.querySelectorAll('[data-pm-sort]').forEach(b=>b.onclick=()=>{ ui.sort=b.dataset.pmSort; rerender(true); });
@@ -168,6 +205,40 @@ function bind(){
     if (ui.sheet===id) ui.sheet=null; ui.del=null; if (st.cg===id) st.cg=null; save(); rerender(true); toast('투자 기록을 지웠어요'); };
   if (ui.edit) bindEdit();
   bindChart();
+}
+function bindPicker(){
+  const sel=$('#ppSel'); if (sel) sel.onclick=()=>{ ui.pick=true; ui.pq=''; rerender(true); };
+  const rn=$('#ppRename'); if (rn) rn.onclick=()=>{ ui.rename=true; rerender(true); const t=$('#pfTitle'); if(t){ t.focus(); t.select(); } };
+  const t=$('#pfTitle'); if (t && ui.rename){ const done=t.onchange; t.onchange=()=>{ ui.rename=false; done && done(); }; t.onblur=()=>{ if (ui.rename){ ui.rename=false; setTimeout(()=>rerender(true),0); } }; }
+  document.querySelectorAll('[data-pp-close]').forEach(b=>b.onclick=()=>{ ui.pick=false; rerender(true); });
+  document.querySelectorAll('[data-pp-sort]').forEach(b=>b.onclick=()=>{ ui.psort=b.dataset.ppSort; rerender(true); });
+  document.querySelectorAll('[data-pp-id]').forEach(b=>b.onclick=()=>{ const id=b.dataset.ppId; ui.pick=false;
+    if (id!==PF.cp){ PF.cp=id; st.cg=null; sellEdit=null; ui.sheet=null; USED[id]=Date.now(); save(); }
+    rerender(true); });
+  const had=$('#pfAdd'); if (had){ const prev=had.onclick; had.onclick=e=>{ ui.rename=true; prev && prev(e); const t=$('#pfTitle'); if(t){ t.focus(); t.select(); } }; }
+  const ad=$('#ppAdd'); if (ad) ad.onclick=()=>{ ui.pick=false; const a=$('#pfAdd'); if (a) a.click(); ui.rename=true; rerender(true); const t=$('#pfTitle'); if(t){ t.focus(); t.select(); } };
+  const ps=$('#ppSearch'); if (ps) ps.oninput=()=>{ ui.pq=ps.value; const pos=ps.selectionStart; rerender(true); const n=$('#ppSearch'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos);}catch(e){} } };
+}
+
+/* ---------- 동기화 상태 줄: 떠 있는 줄이 내용을 가리지 않게, 모바일에서는 선택 줄 아래에 넣어요 ---------- */
+let syncObs = null;
+function syncText(){ const ln=document.getElementById('csLine'); return ln && !ln.hidden ? { t:ln.textContent, c:ln.className } : null; }
+function placeSync(){
+  const mobile = mq.matches;
+  document.body.classList.toggle('pp-sync-inline', mobile);
+  let slot = $('#ppSync');
+  if (!mobile){ if (slot && !slot.closest('.pp-bar')) slot.remove(); document.body.classList.remove('pp-sync-inline'); return; }
+  if (!slot && mobile){ const f=document.querySelector('footer.note'); if (f){ slot=document.createElement('div'); slot.id='ppSync'; f.parentNode.insertBefore(slot, f); } }
+  if (!slot) return;
+  const st_ = syncText();
+  slot.textContent = st_ ? st_.t : '';
+  slot.className = 'pp-sync' + (st_ && /\bwait\b/.test(st_.c) ? ' wait' : '') + (st_ && /\bwarn\b/.test(st_.c) ? ' warn' : '');
+  slot.hidden = !st_;
+  const ln = document.getElementById('csLine');
+  if (ln && !syncObs){ syncObs = new MutationObserver(()=>{ const s=$('#ppSync'); if (!s) return; const x=syncText();
+      s.textContent = x ? x.t : ''; s.hidden = !x;
+      s.className = 'pp-sync' + (x && /\bwait\b/.test(x.c) ? ' wait' : '') + (x && /\bwarn\b/.test(x.c) ? ' warn' : ''); });
+    syncObs.observe(ln, { childList:true, characterData:true, subtree:true, attributes:true }); }
 }
 function syncEdit(){
   const e = ui.edit; if (!e) return;
@@ -196,7 +267,7 @@ function bindEdit(){
 /* render 가로채기: 모바일 + 포트폴리오 탭에서만 */
 const _render = render;
 render = function(){
-  if (!active() || !D){ document.body.classList.remove('pm-locked'); return _render(); }
+  if (!active() || !D){ document.body.classList.remove('pm-locked'); ui.pick=false; _render(); placeSync(); return; }
   document.documentElement.dataset.theme=st.theme;
   $('#themeBtn').textContent = st.theme==='dark' ? '화이트' : '다크';
   document.querySelectorAll('#curSeg button').forEach(b=>b.classList.toggle('on', b.dataset.cur===st.cur));
@@ -206,7 +277,7 @@ render = function(){
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{st.tab=b.dataset.go; save(); render();});
 };
 let wasM = mq.matches;
-addEventListener('resize', ()=>{ if (mq.matches!==wasM){ wasM = mq.matches; ui.sheet=ui.edit=ui.del=null; if (D) render(); } });
-document.addEventListener('keydown', e=>{ if (e.key==='Escape' && (ui.sheet||ui.edit||ui.del)){ if (ui.del) ui.del=null; else if (ui.edit) ui.edit=null; else ui.sheet=null; rerender(true); } });
+addEventListener('resize', ()=>{ if (mq.matches!==wasM){ wasM = mq.matches; ui.sheet=ui.edit=ui.del=null; ui.pick=false; if (D) render(); } });
+document.addEventListener('keydown', e=>{ if (e.key==='Escape' && ui.pick){ ui.pick=false; rerender(true); return; } if (e.key==='Escape' && (ui.sheet||ui.edit||ui.del)){ if (ui.del) ui.del=null; else if (ui.edit) ui.edit=null; else ui.sheet=null; rerender(true); } });
 if (D) render();
 })();
