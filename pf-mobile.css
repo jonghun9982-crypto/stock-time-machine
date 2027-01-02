@@ -1,0 +1,67 @@
+
+/* ===== 모바일(<700px) 내 포트폴리오: 세로 목록 · 검색 · 정렬 · 필터 · 상세/수정/삭제 시트 ===== */
+@media (max-width:699px){
+  .pm-pfs{flex-wrap:wrap;overflow:visible}
+  .pm-sum{padding:16px 18px}
+  .pm-sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px}
+  .pm-sumgrid div{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .pm-sumgrid b{font-size:16px;font-weight:800;letter-spacing:-.3px;white-space:nowrap}
+  .pm-count{margin:2px 4px 8px;font-size:12px}
+  .pm-list{padding:4px 14px}
+  .pm-item{border-bottom:1px solid var(--line)}
+  .pm-item:last-child{border-bottom:0}
+  .pm-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:13px 0;min-height:60px}
+  .pm-main{flex:1;min-width:0}
+  .pm-main b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pm-main small{display:block;color:var(--sub);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pm-tag{font-style:normal;font-size:11px;font-weight:600;color:var(--sub);background:var(--card2);border-radius:6px;padding:1px 6px;vertical-align:1px}
+  .pm-rt{text-align:right;font-size:15px;font-weight:700;white-space:nowrap}
+  .pm-rt small{display:block;font-size:12px;font-weight:500;color:var(--sub);margin-top:2px}
+  .pm-chev{color:var(--faint);font-size:18px;width:14px;text-align:center;flex:none}
+  .pm-fx{margin-top:12px;padding-top:4px;border-top:1px solid var(--line)}
+  .pm-h4{font-size:14px;font-weight:700;margin:14px 0 4px;display:flex;justify-content:space-between;align-items:center}
+  .pm-kv{border-top:1px solid var(--line);margin-top:6px}
+  .pm-actions{display:flex;justify-content:flex-end;gap:18px;margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+  .pm-act{font-size:15px;padding:10px 6px;min-height:44px}
+  .pm-tools{margin:0 0 10px}
+  .pm-search{margin-bottom:6px;font-size:15px}
+  .pm-chips{display:flex;flex-wrap:wrap;gap:4px;padding:2px 0 4px}
+  .pm-chips::-webkit-scrollbar{display:none}
+  .pm-chips .chip{white-space:nowrap;font-size:13px;padding:7px 10px;flex:none}
+  .pm-chips .pm-f{background:transparent;border:1px solid var(--line)}
+  .pm-chips .pm-f.on{background:var(--card2);border-color:var(--card2)}
+  body.pm-locked{overflow:hidden}
+  .pm-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20}
+  .pm-sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-height:88vh;display:flex;flex-direction:column;
+    background:var(--card);border-radius:20px 20px 0 0;padding:8px 18px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.3)}
+  .pm-grip{width:40px;height:4px;border-radius:2px;background:var(--line);margin:2px auto 8px;flex:none}
+  .pm-shead{display:flex;justify-content:space-between;align-items:center;flex:none}
+  .pm-shead h3{font-size:18px;font-weight:800}
+  .pm-sbody{overflow-y:auto;overscroll-behavior:contain;padding:6px 0 4px;-webkit-overflow-scrolling:touch}
+  .pm-sheet .pm-actions{flex:none;background:var(--card)}
+  .pm-sheet .big-val{font-size:28px}
+  .pm-confirm h3{font-size:18px;font-weight:800;margin:4px 0 12px}
+  .pm-delcard{background:var(--card2);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+  .pm-delcard b{display:block;font-size:15px}
+  .pm-delcard small{display:block;color:var(--sub);font-size:12px;margin:2px 0 4px}
+  .pm-delcard div{font-size:14px;font-weight:700}
+  .pm-btns{display:flex;gap:10px;flex:none;margin-top:10px}
+  .pm-big{flex:1;font-size:16px;padding:14px 0;min-height:50px;border-radius:12px;background:var(--card2)}
+  .pm-big.danger{color:var(--up)}
+  #pmSave{color:var(--accent);font-weight:700}
+  .pm-lab{display:block;font-size:13px;color:var(--sub);margin:14px 0 0}
+  .pm-in{font-size:17px;padding:12px;margin-top:6px;width:100%}
+  .pm-money{margin-top:4px}
+  .pm-money input{font-size:24px}
+  .pm-sell{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .pm-sell .chip{flex:none;background:var(--card2);padding:12px}
+  .pm-sell .pm-in{margin-top:0;flex:1;min-width:0}
+  .pm-picks{margin-top:4px}
+  .pm-pick{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .pm-pick > span:first-child{flex:1;min-width:0}
+  .pm-w{display:flex;align-items:center;gap:6px}
+  .pm-win{width:72px;font-size:17px;padding:10px 8px}
+  .pm-w small{width:38px;text-align:right;color:var(--sub)}
+  .pm-rm{min-height:44px}
+  .pm-err{color:var(--up);font-size:13px;margin-top:10px}
+}

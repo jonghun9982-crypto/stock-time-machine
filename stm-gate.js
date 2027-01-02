@@ -126,7 +126,7 @@ setInterval(tick,400);
 addEventListener('online',function(){setTimeout(tick,100)});addEventListener('offline',function(){banner()});
 
 /* ---------- 로그인 전 · 불러오기 전 데이터 동작 막기 ---------- */
-var WRITE_SEL='#go,[data-savepf],#pfAdd,#pfTitle,#delPf,#delG,#sellBtn,[data-se],#seIn,#allDel';
+var WRITE_SEL='[data-pm-edit],[data-pm-del],#pmSave,#pmDelOk,#go,[data-savepf],#pfAdd,#pfTitle,#delPf,#delG,#sellBtn,[data-se],#seIn,#allDel';
 function blocked(){return mode!=='user'}
 document.addEventListener('click',function(e){if(!blocked()||!e.target.closest)return;var t=e.target.closest(WRITE_SEL);if(!t)return;
  e.preventDefault();e.stopImmediatePropagation();askLogin()},true);
